@@ -10,6 +10,15 @@ const clientDist = path.join(__dirname, "..", "client", "dist");
 app.use(express.json());
 app.use("/api/ai", createAiRouter());
 
+// Basic security headers (lightweight alternative to helmet)
+app.use((_req, res, next) => {
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Permissions-Policy", "geolocation=()");
+  next();
+});
+
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
 });

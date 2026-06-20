@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { AIHintButton } from "./components/AIHintButton.jsx";
 import { AISettingsModal } from "./components/AISettingsModal.jsx";
 import { LanguageSelector } from "./components/LanguageSelector.jsx";
-import "./i18n";
+import "./i18n/index.js";
 import "./styles.css";
 import { listAiProviders, requestAiAssistance } from "./services/aiClient.js";
 

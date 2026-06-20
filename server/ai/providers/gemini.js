@@ -6,11 +6,17 @@ const geminiProvider = {
   requiresKey: true,
   isLocal: false,
 
-  async checkAvailability() {
+  /**
+   * @param {{ baseUrl?: string; signal?: AbortSignal }} [_options]
+   */
+  async checkAvailability(_options = {}) {
     return true;
   },
 
-  async generate({ model, apiKey, prompt, signal }) {
+  /**
+   * @param {{ model: string; apiKey: string; prompt: string; signal?: AbortSignal; mode?: string; _mode?: string }} options
+   */
+  async generate({ model, apiKey, prompt, signal, _mode }) {
     const encodedModel = encodeURIComponent(model);
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodedModel}:generateContent?key=${encodeURIComponent(

@@ -8,12 +8,18 @@ const ollamaProvider = {
   requiresKey: false,
   isLocal: true,
 
+  /**
+   * @param {{ baseUrl?: string; signal?: AbortSignal }} [options]
+   */
   async checkAvailability({ baseUrl = DEFAULT_BASE_URL, signal } = {}) {
     const response = await fetch(`${baseUrl.replace(/\/$/, "")}/api/tags`, { signal });
     return response.ok;
   },
 
-  async generate({ model, prompt, signal, baseUrl = DEFAULT_BASE_URL }) {
+  /**
+   * @param {{ model: string; prompt: string; signal?: AbortSignal; baseUrl?: string; mode?: string; _mode?: string }} options
+   */
+  async generate({ model, prompt, signal, baseUrl = DEFAULT_BASE_URL, _mode }) {
     const response = await fetch(`${baseUrl.replace(/\/$/, "")}/api/generate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

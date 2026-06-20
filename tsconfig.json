@@ -9,6 +9,7 @@
     "target": "esnext",
 
     "jsx": "react-jsx",
+    "typeRoots": ["./node_modules/@types"],
 
     "types": ["node"],
 
