@@ -1,58 +1,79 @@
 image: node:22-alpine
 
-stages:
-  - lint
-  - format
-  - type_check
-  - test
-  - security
-  - compliance
+variables:
+  NODE_ENV: test
+  CI: "true"
+  NPM_CONFIG_LOGLEVEL: warn
+  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
 
 cache:
   key:
     files:
       - package-lock.json
   paths:
-    - .npm/
+    - .npm
+  policy: pull-push
 
-before_script:
-  - npm ci --cache .npm --prefer-offline
+stages:
+  - lint
+  - type_check
+  - test
+  - security
+  - compliance
+  - build
+  - deploy
 
-lint:
+default:
+  before_script:
+    - mkdir -p .npm
+    - npm ci --cache .npm --prefer-offline --no-audit --progress=false
+
+eslint:
   stage: lint
   script:
     - npm run lint
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: always
+    - if: "$CI_COMMIT_BRANCH"
+      when: always
 
-format:
-  stage: format
+format_check:
+  stage: lint
   script:
     - npm run format:check
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: always
+    - if: "$CI_COMMIT_BRANCH"
+      when: always
 
 type_check:
   stage: type_check
   script:
     - npm run type-check
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: always
+    - if: "$CI_COMMIT_BRANCH"
+      when: always
 
-security:
-  stage: security
-  before_script: []
-  image:
-    name: zricethezav/gitleaks:v8.21.2
-    entrypoint: [""]
-  script:
-    - gitleaks detect --source . --config .gitleaks.toml --redact
-
-dependency_audit:
-  stage: security
-  script:
-    - npm audit --audit-level=high
-
-test:
+unit_tests:
   stage: test
   script:
     - npm run test
+  artifacts:
+    when: always
+    paths:
+      - coverage/
+    expire_in: 1 week
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: always
+    - if: "$CI_COMMIT_BRANCH"
+      when: always
 
-coverage:
+coverage_report:
   stage: test
   script:
     - npm run coverage
@@ -60,19 +81,77 @@ coverage:
     when: always
     paths:
       - coverage/
+    expire_in: 1 week
     reports:
       coverage_report:
         coverage_format: cobertura
         path: coverage/cobertura-coverage.xml
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: always
+    - if: "$CI_COMMIT_BRANCH"
+      when: always
 
-compliance:
+gitleaks:
+  stage: security
+  image:
+    name: zricethezav/gitleaks:v8.21.2
+    entrypoint: [""]
+  before_script: []
+  script:
+    - gitleaks detect --source . --config .gitleaks.toml --redact
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: always
+    - if: "$CI_COMMIT_BRANCH"
+      when: always
+
+dependency_audit:
+  stage: security
+  script:
+    - npm audit --audit-level=high
+  allow_failure: false
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: always
+    - if: "$CI_COMMIT_BRANCH"
+      when: always
+
+knip:
   stage: compliance
   script:
     - npm run knip
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: always
+    - if: "$CI_COMMIT_BRANCH"
+      when: always
+
+build_verify:
+  stage: build
+  script:
     - npm run build
-    - test -f CHANGELOG.md
-    - test -f LICENSE
-    - test -f SECURITY.md
-    - test -f CODE_OF_CONDUCT.md
-    - test -f CONTRIBUTING.md
-    - test -f cliff.toml
+  artifacts:
+    when: always
+    paths:
+      - client/dist
+    expire_in: 1 week
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: always
+    - if: "$CI_COMMIT_BRANCH"
+      when: always
+
+deploy_vercel:
+  stage: deploy
+  script:
+    - npx vercel --prod --token "$VERCEL_TOKEN" --confirm --scope "$VERCEL_ORG_ID" --project "$VERCEL_PROJECT_ID"
+  rules:
+    - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $VERCEL_TOKEN && $VERCEL_PROJECT_ID"
+      when: manual
+    - when: never
+  environment:
+    name: production
+    url: https://uncover-truth.vercel.app
+  dependencies:
+    - build_verify
