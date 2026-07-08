@@ -40,6 +40,8 @@ yarn-error.log*
 .vite/
 vitest-cache/
 .vercel/
+cache/
+builds/
 
 # IDE files
 
